@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delicious Recipes</title>
+<style>
+/* ===== General Styling ===== */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #fff8f0;
+    color: #333;
+}
+header {
+    background-color: #ff6f61;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+header img {
+    height: 50px;
+    vertical-align: middle;
+    margin-right: 10px;
+}
+nav {
+    background: #ff8a75;
+    padding: 10px;
+    text-align: center;
+}
+nav a {
+    color: white;
+    margin: 0 15px;
+    text-decoration: none;
+    font-weight: bold;
+}
+nav a:hover {
+    text-decoration: underline;
+}
+section {
+    padding: 20px;
+    margin: 10px auto;
+    max-width: 900px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+h2 {
+    color: #ff6f61;
+}
+.recipe-card {
+    display: flex;
+    align-items: flex-start;
+    border: 1px solid #ffcec5;
+    margin-bottom: 15px;
+    padding: 10px;
+    border-radius: 8px;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+.recipe-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+}
+.recipe-card img {
+    width: 150px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-right: 15px;
+}
+.recipe-details {
+    flex: 1;
+}
+button {
+    padding: 6px 12px;
+    background: #ff6f61;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-top: 5px;
+    transition: background 0.3s;
+}
+button:hover {
+    background: #ff4b3c;
+}
+.favorites-list .recipe-card {
+    border-color: #ffd700;
+}
+footer {
+    text-align: center;
+    padding: 15px;
+    background: #ff8a75;
+    color: white;
+}
+
+/* Collapsible instructions */
+.instructions {
+    display: none;
+    margin-top: 10px;
+}
+.show {
+    display: block;
+}
+
+/* Category filters */
+.filter-group label {
+    margin-right: 10px;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<header>
+    <img src="https://img.icons8.com/color/48/000000/chef-hat.png" alt="Logo">
+    <span>Delicious Recipes</span>
+</header>
+
+<!-- ===== Navigation ===== -->
+<nav>
+    <a href="#search">Home</a>
+    <a href="#recipes">Recipes</a>
+    <a href="#favorites">Favorites</a>
+</nav>
+
+<!-- ===== Search Section ===== -->
+<section id="search">
+    <h2>Search Recipes</h2>
+    <input type="text" id="searchInput" placeholder="Enter ingredient or keyword">
+    <button id="searchBtn">Search</button>
+    <div class="filter-group">
+        <label><input type="checkbox" class="category-filter" value="Breakfast"> Breakfast</label>
+        <label><input type="checkbox" class="category-filter" value="Lunch"> Lunch</label>
+        <label><input type="checkbox" class="category-filter" value="Dessert"> Dessert</label>
+    </div>
+</section>
+
+
+<section id="recipes">
+    <h2>Recipe Results</h2>
+    <div id="recipeResults"></div>
+</section>
+
+<!-- ===== Favorites Section ===== -->
+<section id="favorites">
+    <h2>Favorites</h2>
+    <div id="favoritesList" class="favorites-list"></div>
+</section>
+
+<!-- ===== Footer ===== -->
+<footer>
+    &copy; 2026 Delicious Recipes | Contact: info@deliciousrecipes.com
+</footer>
+
+<script>
+// ===== Recipe Data =====
+const recipes = [
+    {
+        name: "Pancakes",
+        category: "Breakfast",
+        ingredients: ["Flour", "Eggs", "Milk", "Sugar"],
+        instructions: "Mix all ingredients and cook on a hot griddle.",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR2JL7CGqeK_z3GzBHw4l0J2qGvG_UmEchYGg&s"
+    },
+    {
+        name: "Chicken Salad",
+        category: "Lunch",
+        ingredients: ["Chicken", "Lettuce", "Tomatoes", "Dressing"],
+        instructions: "Mix all ingredients and serve chilled.",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWEOh50INU3YK26twoo6OHAwi77f7Lhx8aOw&s"
+    },
+    {
+        name: "Chocolate Cake",
+        category: "Dessert",
+        ingredients: ["Flour", "Cocoa", "Eggs", "Sugar"],
+        instructions: "Bake all ingredients at 350°F for 30 minutes.",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7rdpnSF46Rsi7gwEMK05X1QbYRKECG5nZ8A&s"
+     
+    }
+];
+
+// ===== DOM Elements =====
+const recipeResults = document.getElementById('recipeResults');
+const favoritesList = document.getElementById('favoritesList');
+const searchBtn = document.getElementById('searchBtn');
+const searchInput = document.getElementById('searchInput');
+const categoryFilters = document.querySelectorAll('.category-filter');
+
+let favorites = [];
+
+// ===== Functions =====
+
+// Render a single recipe card
+function createRecipeCard(recipe) {
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+
+    const img = document.createElement('img');
+    img.src = recipe.image;
+    img.alt = recipe.name;
+
+    const details = document.createElement('div');
+    details.className = 'recipe-details';
+
+    const title = document.createElement('h3');
+    title.textContent = recipe.name;
+
+    const category = document.createElement('p');
+    category.innerHTML = `<strong>Category:</strong> ${recipe.category}`;
+
+    const ingredients = document.createElement('p');
+    ingredients.innerHTML = `<strong>Ingredients:</strong> ${recipe.ingredients.join(', ')}`;
+
+    const instructions = document.createElement('div');
+    instructions.className = 'instructions';
+    instructions.textContent = recipe.instructions;
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.textContent = 'Show Instructions';
+    toggleBtn.addEventListener('click', () => {
+        instructions.classList.toggle('show');
+        toggleBtn.textContent = instructions.classList.contains('show') ? 'Hide Instructions' : 'Show Instructions';
+    });
+
+    const favBtn = document.createElement('button');
+    favBtn.textContent = 'Add to Favorites';
+    favBtn.addEventListener('click', () => addToFavorites(recipe));
+
+    details.appendChild(title);
+    details.appendChild(category);
+    details.appendChild(ingredients);
+    details.appendChild(toggleBtn);
+    details.appendChild(instructions);
+    details.appendChild(favBtn);
+
+    card.appendChild(img);
+    card.appendChild(details);
+
+    return card;
+}
+
+// Render recipe results
+function displayRecipes(filteredRecipes) {
+    recipeResults.innerHTML = '';
+    if (filteredRecipes.length === 0) {
+        recipeResults.textContent = 'No recipes found. Try a different search!';
+        return;
+    }
+    filteredRecipes.forEach(recipe => {
+        recipeResults.appendChild(createRecipeCard(recipe));
+    });
+}
+
+// Add to favorites
+function addToFavorites(recipe) {
+    if (favorites.some(fav => fav.name === recipe.name)) {
+        alert('Recipe already in favorites!');
+        return;
+    }
+    favorites.push(recipe);
+    renderFavorites();
+    localStorage.setItem('favorites', JSON.stringify(favorites));
+}
+
+// Remove from favorites
+function removeFromFavorites(recipeName) {
+    favorites = favorites.filter(fav => fav.name !== recipeName);
+    renderFavorites();
+    localStorage.setItem('favorites', JSON.stringify(favorites));
+}
+
+// Render favorites section
+function renderFavorites() {
+    favoritesList.innerHTML = '';
+    favorites.forEach(recipe => {
+        const card = createRecipeCard(recipe);
+        // Replace "Add to Favorites" button with "Remove"
+        const removeBtn = card.querySelector('button:last-child');
+        removeBtn.textContent = 'Remove';
+        removeBtn.addEventListener('click', () => removeFromFavorites(recipe.name));
+        favoritesList.appendChild(card);
+    });
+}
+
+// Search functionality
+function searchRecipes() {
+    const query = searchInput.value.trim().toLowerCase();
+    const checkedCategories = Array.from(categoryFilters)
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+
+    if (query === '' && checkedCategories.length === 0) {
+        alert('Please enter a search term or select a category.');
+        return;
+    }
+
+    let filtered = recipes.filter(recipe => 
+        recipe.name.toLowerCase().includes(query) ||
+        recipe.ingredients.some(ing => ing.toLowerCase().includes(query))
+    );
+
+    if (checkedCategories.length > 0) {
+        filtered = filtered.filter(recipe => checkedCategories.includes(recipe.category));
+    }
+
+    displayRecipes(filtered);
+}
+
+// Load favorites from localStorage
+window.addEventListener('load', () => {
+    const saved = JSON.parse(localStorage.getItem('favorites'));
+    if (saved) favorites = saved;
+    renderFavorites();
+    displayRecipes(recipes); // show all recipes initially
+});
+
+// ===== Event Listeners =====
+searchBtn.addEventListener('click', searchRecipes);
+</script>
+
+</body>
+</html>
